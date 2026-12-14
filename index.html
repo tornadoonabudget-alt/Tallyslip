@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tallyslip invoice maker</title>
+<meta name="claude:search" content="Tallyslip is a freelancer invoice and quote maker. You fill in your details, client, line items, tax and discount, and watch a printable invoice update beside the form, then save it, mark it paid, copy it as email text or print it to PDF. It looks like a black and white sheet of paper on a mint field, with a free plan and a Pro upgrade. Similar to an invoice generator or billing app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0a0a);--ink:light-dark(#0a0a0a,#f2f2f2);--mint:#b8f5d0;--field:light-dark(#b8f5d0,#0f1f17);--fieldink:light-dark(#0a0a0a,#b8f5d0);--line:light-dark(#d9d9d9,#2a2a2a);--soft:light-dark(#f4f4f4,#161616);--mute:light-dark(#555,#a8a8a8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{padding-block:16px;border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.logo{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:22px;display:flex;align-items:center;gap:8px}
+.logo i{width:22px;height:26px;background:var(--ink);display:inline-block;clip-path:polygon(0 0,100% 0,100% 85%,80% 100%,60% 85%,40% 100%,20% 85%,0 100%)}
+.plan{font-size:14px;color:var(--mute)}
+button,.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg)}
+button.ghost{border-color:var(--line)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #2bd47d;outline-offset:2px}
+.hero{background:var(--field);color:var(--fieldink)}
+.hero{padding-block:clamp(20px,3vw,36px)}.hero .wrap{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}.hero h1{font-size:clamp(32px,4.4vw,48px);max-width:16ch}
+.hero p{max-width:60ch;margin:12px 0 0;font-size:17px}
+.stats{display:flex;gap:clamp(20px,3vw,40px);flex-wrap:wrap}
+.stats div span{display:block;font-size:14px}
+.stats b{font-family:"Space Grotesk",sans-serif;font-size:clamp(28px,4vw,40px)}
+.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(16px,3vw,40px);align-items:start}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}}
+fieldset{border:0;padding:0;margin:0 0 22px}
+legend{font:700 18px "Space Grotesk",sans-serif;margin-bottom:10px;padding:0}
+label{display:block;font-size:14px;font-weight:500;margin-bottom:10px}
+input,select,textarea{display:block;width:100%;font:16px Inter,sans-serif;padding:10px 12px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-top:4px}
+textarea{min-height:70px;resize:vertical}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.item{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr) minmax(0,1.3fr) 44px;gap:8px;align-items:end;margin-bottom:8px}
+.item input{margin-top:0}
+.item button{padding:0;width:44px;border-color:var(--line);font-size:20px;line-height:1}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.lock{font-size:12px;font-weight:600;background:var(--ink);color:var(--bg);border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:middle}
+/* paper */
+.stage{background:var(--field);border-radius:16px;padding:clamp(12px,3vw,32px);position:sticky;top:12px}
+@media(max-width:900px){.stage{position:static}}
+.paper{background:#fff;color:#0a0a0a;border-radius:4px;padding:clamp(18px,4vw,44px);box-shadow:0 18px 40px -18px rgba(0,0,0,.35);position:relative;overflow:hidden;font-size:14px}
+.paper h2{font-size:clamp(26px,4vw,38px)}
+.ph{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-start}
+.ph img{max-height:56px;max-width:160px;display:block;margin-bottom:8px}
+.meta{text-align:right;font-size:13px;color:#444}
+.meta b{color:#0a0a0a}
+.parties{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin:24px 0;white-space:pre-line;font-size:13px}
+.parties span{display:block;font-weight:600;color:var(--acc,#0a0a0a);margin-bottom:2px}
+.paper table{width:100%;border-collapse:collapse;font-size:13px}
+.paper th{text-align:left;border-bottom:2px solid var(--acc,#0a0a0a);padding:6px 4px;font-weight:600}
+.paper td{border-bottom:1px solid #e5e5e5;padding:8px 4px;vertical-align:top}
+.paper .n{text-align:right;white-space:nowrap}
+.tot{margin-left:auto;width:min(260px,100%);margin-top:14px;font-size:13px}
+.tot div{display:flex;justify-content:space-between;padding:4px 0}
+.tot .grand{border-top:2px solid var(--acc,#0a0a0a);margin-top:4px;padding-top:8px;font:700 20px "Space Grotesk",sans-serif}
+.notes{margin-top:22px;font-size:12.5px;color:#444;white-space:pre-line}
+.stamp{position:absolute;top:28px;right:-38px;transform:rotate(35deg);background:#2bd47d;color:#062;font:700 14px "Space Grotesk",sans-serif;padding:4px 48px}
+.wm{margin-top:20px;font-size:12px;color:#888;text-align:center;border-top:1px dashed #ccc;padding-top:8px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.acts button{flex:1 1 140px}
+.acts button:not(.pri){background:#fff;color:#0a0a0a;border-color:#0a0a0a}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+/* saved */
+.saved h2,.price h2{font-size:clamp(26px,3.5vw,36px);margin-bottom:6px}
+.sum{display:flex;gap:clamp(16px,4vw,48px);flex-wrap:wrap;margin:16px 0 20px}
+.sum div span{display:block;font-size:14px;color:var(--mute)}
+.sum b{font:700 clamp(24px,3vw,34px) "Space Grotesk",sans-serif}
+.sum .due b{background:var(--mint);color:#0a0a0a;padding:0 6px;border-radius:4px}
+table.list{width:100%;border-collapse:collapse}
+.list th{text-align:left;font-size:13px;color:var(--mute);font-weight:500;border-bottom:1px solid var(--line);padding:8px 6px}
+.list td{border-bottom:1px solid var(--line);padding:10px 6px}
+.list td button{min-height:36px;padding:0 10px;font-size:13px;border-color:var(--line)}
+.pill{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--soft)}
+.pill.paid{background:var(--mint);color:#0a0a0a}
+.pill.late{background:#ffd6d6;color:#7a0000}
+.empty{padding:28px;border:1px dashed var(--line);border-radius:12px;color:var(--mute);text-align:center}
+.search{max-width:320px}
+/* pricing */
+.price{background:var(--ink);color:var(--bg)}
+.tiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:24px}
+@media(max-width:800px){.tiers{grid-template-columns:minmax(0,1fr)}}
+.tier{border:1px solid #444;border-radius:14px;padding:22px;display:flex;flex-direction:column}
+.tier.hot{background:var(--mint);color:#0a0a0a;border-color:var(--mint)}
+.tier h3{font-size:22px}
+.tier .big{font-size:40px;margin:10px 0 4px}
+.tier ul{padding-left:18px;margin:12px 0 18px;flex:1}
+.tier li{margin-bottom:4px}
+.tier button{background:transparent;color:inherit;border-color:currentColor}
+.tier.hot button{background:#0a0a0a;color:#fff}
+.price p{max-width:62ch;opacity:.85}
+dialog{border:0;border-radius:16px;padding:28px;max-width:440px;width:calc(100% - 32px);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog h3{font-size:26px;margin-bottom:8px}
+footer{font-size:13px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.three{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media print{header,.hero,.editor,.saved,.price,footer,.acts,.toast{display:none!important}.app{display:block}.stage{background:none;padding:0;position:static}.paper{box-shadow:none}.band{padding:0}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="logo"><i></i>Tallyslip</div>
+  <div class="row"><span class="plan" id="planLbl">Free plan</span><button class="pri" id="upTop">Go Pro</button></div>
+</div></header>
+
+<section class="hero band"><div class="wrap">
+  <div><h1>Send a clean invoice in under a minute</h1>
+  <p>Fill in the left side, watch the invoice build on the right, then save, copy as email text or print to PDF. Everything stays in your browser.</p></div>
+  <div class="stats">
+    <div><span>This invoice</span><b id="hTot">$0</b></div>
+    <div><span>Outstanding</span><b id="hDue">$0</b></div>
+    <div><span>Paid to date</span><b id="hPaid">$0</b></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap app">
+  <form class="editor" id="f" autocomplete="off">
+    <fieldset>
+      <legend>Document</legend>
+      <div class="three">
+        <label>Type<select id="kind"><option>Invoice</option><option>Quote</option><option>Receipt</option></select></label>
+        <label>Number<input id="num"></label>
+        <label>Currency<select id="cur"><option>USD</option><option>EUR</option><option>GBP</option><option>TRY</option><option>CAD</option><option>AUD</option><option>INR</option><option>JPY</option></select></label>
+      </div>
+      <div class="two">
+        <label>Issue date<input type="date" id="issued"></label>
+        <label>Due date<input type="date" id="due"></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Who</legend>
+      <div class="two">
+        <label>From<textarea id="from"></textarea></label>
+        <label>Bill to<textarea id="to"></textarea></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Line items</legend>
+      <div id="items"></div>
+      <div class="row"><button type="button" class="ghost" id="addItem">Add line</button><button type="button" class="ghost" id="undo" hidden>Undo remove</button></div>
+    </fieldset>
+    <fieldset>
+      <legend>Totals</legend>
+      <div class="three">
+        <label>Tax %<input type="number" id="tax" min="0" step="0.1" inputmode="decimal"></label>
+        <label>Discount %<input type="number" id="disc" min="0" step="0.1" inputmode="decimal"></label>
+        <label>Paid already<input type="number" id="pre" min="0" step="0.01" inputmode="decimal"></label>
+      </div>
+      <label>Notes and payment terms<textarea id="notes"></textarea></label>
+    </fieldset>
+    <fieldset>
+      <legend>Branding <span class="lock" id="brandLock">Pro</span></legend>
+      <div class="two">
+        <label>Accent colour<input type="color" id="acc" value="#0a0a0a"></label>
+        <label>Logo<input type="file" id="logo" accept="image/png,image/jpeg,image/webp,image/svg+xml"></label>
+      </div>
+    </fieldset>
+  </form>
+
+  <div class="stage">
+    <div class="paper" id="paper"></div>
+    <div class="acts">
+      <button class="pri" id="save">Save</button>
+      <button id="copy">Copy as email</button>
+      <button id="print">Print / PDF</button>
+      <button id="new">New</button>
+    </div>
+  </div>
+</div></section>
+
+<section class="saved band"><div class="wrap">
+  <div class="row" style="justify-content:space-between">
+    <h2>Your invoices</h2>
+    <input class="search" id="q" type="search" placeholder="Search client or number" aria-label="Search invoices">
+  </div>
+  <div class="sum">
+    <div class="due"><span>Outstanding</span><b id="sDue">$0</b></div>
+    <div><span>Overdue</span><b id="sLate">0</b></div>
+    <div><span>Paid</span><b id="sPaid">$0</b></div>
+    <div><span>Saved</span><b id="sCount">0</b></div>
+  </div>
+  <div id="list"></div>
+</div></section>
+
+<section class="price band"><div class="wrap">
+  <h2>Plans</h2>
+  <p>Free is enough to try it. Pro is for people who invoice every month and want their own brand on it.</p>
+  <div class="tiers" id="tiers"></div>
+</div></section>
+
+<footer class="band"><div class="wrap">Tallyslip keeps your invoices in this browser only. Sample invoices are marked as samples.</div></footer>
+
+<dialog id="dlg">
+  <h3 id="dT">Go Pro</h3>
+  <p id="dB"></p>
+  <label>Licence key<input id="key" placeholder="TS-XXXX-XXXX"></label>
+  <div class="row" style="margin-top:12px">
+    <a class="btn" id="buy" href="#" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">Buy Pro</a>
+    <button class="pri" id="apply">Unlock</button>
+    <button class="ghost" id="close">Close</button>
+  </div>
+  <p id="kMsg" style="font-size:14px;color:var(--mute)"></p>
+</dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+/* ===== Settings to change before you sell it ===== */
+const PAY_URL = 'https://buy.stripe.com/your-payment-link'; // your Stripe / Lemon Squeezy / Gumroad checkout link
+const FREE_LIMIT = 3;                                         // saved invoices on the free plan
+const DEMO_KEY = 'TS-DEMO-2026';                              // replace with a server-side licence check
+/* ================================================= */
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d }catch(e){ return d } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)) }catch(e){} }
+};
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today = () => ymd(new Date());
+const plusDays = n => { const d = new Date(); d.setDate(d.getDate()+n); return ymd(d) };
+const fmtDate = s => { if(!s) return ''; const [y,m,d] = s.split('-').map(Number); return new Date(y,m-1,d).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}) };
+const money = (n, c) => { try{ return new Intl.NumberFormat(undefined,{style:'currency',currency:c||'USD'}).format(n||0) }catch(e){ return (c||'')+' '+(n||0).toFixed(2) } };
+
+let pro = store.get('ts.pro', false);
+let docs = store.get('ts.docs', null);
+let lastRemoved = null;
+
+const sample = () => ({
+  id: 'sample', sample: true, kind:'Invoice', num:'INV-0042', cur:'USD', issued: today(), due: plusDays(14),
+  from:'Mira Studio\n12 Harbour Lane\nhello@mirastudio.example',
+  to:'Northwind Coffee Co.\nAttn: Accounts\n88 Market St',
+  items:[{d:'Brand identity — logo and colour system',q:1,r:1800},{d:'Menu design, 4 pages',q:4,r:150},{d:'Revision rounds',q:2,r:90}],
+  tax:8, disc:0, pre:500, notes:'Payment by bank transfer within 14 days.\nThank you for the work.', acc:'#0a0a0a', logo:'', status:'unpaid'
+});
+if(!docs){
+  const a = sample();
+  const b = {...sample(), id:'s2', num:'INV-0041', to:'Pine & Pebble Bakery', issued: plusDays(-40), due: plusDays(-10), items:[{d:'Website refresh',q:1,r:1200}], pre:0, tax:0};
+  const c = {...sample(), id:'s3', num:'INV-0040', to:'Harlow Fitness', issued: plusDays(-60), due: plusDays(-46), items:[{d:'Social media templates',q:12,r:45}], pre:0, tax:0, status:'paid'};
+  docs = [b,c];
+  store.set('ts.docs', docs);
+  store.set('ts.draft', a);
+}
+let cur = store.get('ts.draft', sample());
+
+const calc = d => {
+  const sub = d.items.reduce((s,i) => s + (+i.q||0)*(+i.r||0), 0);
+  const disc = sub*(+d.disc||0)/100;
+  const tax = (sub-disc)*(+d.tax||0)/100;
+  const total = sub-disc+tax;
+  return {sub, disc, tax, total, due: Math.max(0, total-(+d.pre||0))};
+};
+const isLate = d => d.status !== 'paid' && d.due && d.due < today();
+
+/* ---- form ---- */
+const fields = ['kind','num','cur','issued','due','from','to','tax','disc','pre','notes','acc'];
+function fillForm(){
+  fields.forEach(k => $(k).value = cur[k] ?? '');
+  drawItems();
+}
+function drawItems(){
+  $('items').innerHTML = cur.items.map((it,i) => `
+    <div class="item">
+      <label>${i?'':'Description'}<input data-i="${i}" data-k="d" value="${esc(it.d)}" aria-label="Description ${i+1}"></label>
+      <label>${i?'':'Qty'}<input data-i="${i}" data-k="q" type="number" step="any" inputmode="decimal" value="${esc(it.q)}" aria-label="Quantity ${i+1}"></label>
+      <label>${i?'':'Rate'}<input data-i="${i}" data-k="r" type="number" step="any" inputmode="decimal" value="${esc(it.r)}" aria-label="Rate ${i+1}"></label>
+      <button type="button" data-del="${i}" aria-label="Remove line ${i+1}">×</button>
+    </div>`).join('');
+  $('undo').hidden = !lastRemoved;
+}
+$('f').addEventListener('submit', e => e.preventDefault());
+$('f').addEventListener('input', e => {
+  const t = e.target;
+  if(t.dataset.k){ cur.items[+t.dataset.i][t.dataset.k] = t.dataset.k==='d' ? t.value : t.value; }
+  else if(fields.includes(t.id)){
+    if(t.id==='acc' && !pro){ t.value = '#0a0a0a'; return askPro('Custom brand colours are part of Pro.'); }
+    cur[t.id] = t.value;
+  }
+  render();
+});
+$('items').addEventListener('click', e => {
+  const i = e.target.dataset.del; if(i===undefined) return;
+  lastRemoved = {i:+i, it: cur.items.splice(+i,1)[0]};
+  drawItems(); render();
+});
+$('undo').onclick = () => { if(!lastRemoved) return; cur.items.splice(lastRemoved.i,0,lastRemoved.it); lastRemoved=null; drawItems(); render(); };
+$('addItem').onclick = () => { cur.items.push({d:'',q:1,r:0}); drawItems(); render(); const ins = $('items').querySelectorAll('input[data-k="d"]'); ins[ins.length-1].focus(); };
+$('logo').onchange = e => {
+  const f = e.target.files[0]; if(!f) return;
+  if(!pro){ e.target.value=''; return askPro('Your own logo on every invoice is part of Pro.'); }
+  if(f.size > 400000){ e.target.value=''; return toast('Logo must be under 400 KB'); }
+  const r = new FileReader(); r.onload = () => { cur.logo = r.result; render(); }; r.readAsDataURL(f);
+};
+
+/* ---- preview ---- */
+function render(){
+  const c = calc(cur), m = n => money(n, cur.cur);
+  const logo = cur.logo && /^data:image\//.test(cur.logo) ? `<img src="${esc(cur.logo)}" alt="Logo">` : '';
+  $('paper').style.setProperty('--acc', pro ? (cur.acc||'#0a0a0a') : '#0a0a0a');
+  $('paper').innerHTML = `
+    ${cur.status==='paid'?'<div class="stamp">PAID</div>':''}
+    <div class="ph">
+      <div>${logo}<h2>${esc(cur.kind)}</h2></div>
+      <div class="meta"><div><b>${esc(cur.num)}</b></div><div>Issued ${esc(fmtDate(cur.issued))}</div>${cur.kind!=='Receipt'?`<div>${cur.kind==='Quote'?'Valid until':'Due'} ${esc(fmtDate(cur.due))}</div>`:''}</div>
+    </div>
+    <div class="parties"><div><span>From</span>${esc(cur.from)}</div><div><span>Bill to</span>${esc(cur.to)}</div></div>
+    <table><thead><tr><th>Description</th><th class="n">Qty</th><th class="n">Rate</th><th class="n">Amount</th></tr></thead>
+    <tbody>${cur.items.map(i=>`<tr><td>${esc(i.d)||'&nbsp;'}</td><td class="n">${esc(i.q)}</td><td class="n">${esc(m(+i.r))}</td><td class="n">${esc(m((+i.q||0)*(+i.r||0)))}</td></tr>`).join('')}</tbody></table>
+    <div class="tot">
+      <div><span>Subtotal</span><span>${esc(m(c.sub))}</span></div>
+      ${+cur.disc?`<div><span>Discount ${esc(cur.disc)}%</span><span>−${esc(m(c.disc))}</span></div>`:''}
+      ${+cur.tax?`<div><span>Tax ${esc(cur.tax)}%</span><span>${esc(m(c.tax))}</span></div>`:''}
+      ${+cur.pre?`<div><span>Paid</span><span>−${esc(m(+cur.pre))}</span></div>`:''}
+      <div class="grand"><span>${cur.kind==='Receipt'?'Total':'Amount due'}</span><span>${esc(m(cur.kind==='Receipt'?c.total:c.due))}</span></div>
+    </div>
+    ${cur.notes?`<div class="notes">${esc(cur.notes)}</div>`:''}
+    ${pro?'':'<div class="wm">Made with Tallyslip · free plan</div>'}
+    ${cur.sample?'<div class="wm" style="border:0;padding:0;margin-top:4px">Sample data — replace with your own</div>':''}`;
+  $('hTot').textContent = m(c.total);
+  store.set('ts.draft', cur);
+}
+
+/* ---- saved list ---- */
+function drawList(){
+  const q = $('q').value.trim().toLowerCase();
+  const rows = docs.filter(d => !q || (d.to+' '+d.num).toLowerCase().includes(q));
+  const out = docs.filter(d=>d.status!=='paid' && d.kind!=='Quote').reduce((s,d)=>s+calc(d).due,0);
+  const paid = docs.filter(d=>d.status==='paid').reduce((s,d)=>s+calc(d).total,0);
+  const c0 = docs[0]?.cur || cur.cur;
+  $('sDue').textContent = money(out,c0); $('hDue').textContent = money(out,c0);
+  $('sPaid').textContent = money(paid,c0); $('hPaid').textContent = money(paid,c0);
+  $('sLate').textContent = docs.filter(isLate).length;
+  $('sCount').textContent = pro ? docs.length : `${docs.length} / ${FREE_LIMIT}`;
+  $('list').innerHTML = rows.length ? `<table class="list stack"><thead><tr><th>Number</th><th>Client</th><th>Due</th><th>Amount</th><th>Status</th><th></th></tr></thead><tbody>${
+    rows.map(d => { const st = d.status==='paid'?'paid':isLate(d)?'late':''; return `<tr>
+      <td>${esc(d.num)}</td><td>${esc((d.to||'').split('\n')[0])}</td><td>${esc(fmtDate(d.due))}</td>
+      <td>${esc(money(calc(d).total,d.cur))}</td>
+      <td><span class="pill ${st}">${st==='paid'?'Paid':st==='late'?'Overdue':d.kind==='Quote'?'Quote':'Unpaid'}</span></td>
+      <td><div class="row"><button data-open="${esc(d.id)}">Open</button><button data-paid="${esc(d.id)}">${d.status==='paid'?'Unmark':'Mark paid'}</button><button data-rm="${esc(d.id)}" aria-label="Delete ${esc(d.num)}">Delete</button></div></td></tr>` }).join('')
+  }</tbody></table>` : `<div class="empty">${docs.length?'No invoices match that search.':'No saved invoices yet. Fill in the form and press Save.'}</div>`;
+}
+$('q').oninput = drawList;
+$('list').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  const find = id => docs.findIndex(d => d.id===id);
+  if(b.dataset.open){ cur = structuredClone(docs[find(b.dataset.open)]); lastRemoved=null; fillForm(); render(); window.scrollTo({top:$('f').offsetTop-20,behavior:'smooth'}); }
+  if(b.dataset.paid){ const d = docs[find(b.dataset.paid)]; d.status = d.status==='paid'?'unpaid':'paid'; if(cur.id===d.id){cur.status=d.status;render()} save(); }
+  if(b.dataset.rm){ const i = find(b.dataset.rm); const gone = docs.splice(i,1)[0]; save(); toast(`Deleted ${gone.num}`, () => { docs.splice(i,0,gone); save(); }); }
+});
+const save = () => { store.set('ts.docs', docs); drawList(); };
+
+/* ---- actions ---- */
+const nextNum = () => { const ns = docs.map(d => +(String(d.num).match(/(\d+)\s*$/)||[])[1]||0); return 'INV-' + String(Math.max(0,...ns, +(String(cur.num).match(/(\d+)\s*$/)||[])[1]||0)+1).padStart(4,'0'); };
+$('save').onclick = () => {
+  const i = docs.findIndex(d => d.id===cur.id);
+  if(i<0 && !pro && docs.length >= FREE_LIMIT) return askPro(`The free plan keeps ${FREE_LIMIT} invoices. Pro keeps unlimited invoices and clients.`);
+  const d = structuredClone(cur); delete d.sample;
+  if(i<0){ d.id = 'd'+Date.now(); cur.id = d.id; docs.unshift(d); } else docs[i] = d;
+  delete cur.sample; save(); render(); toast(`Saved ${d.num}`);
+};
+$('new').onclick = () => {
+  cur = {id:'', kind:cur.kind, num: nextNum(), cur:cur.cur, issued: today(), due: plusDays(14), from:cur.from, to:'', items:[{d:'',q:1,r:0}], tax:cur.tax, disc:0, pre:0, notes:cur.notes, acc:cur.acc, logo:cur.logo, status:'unpaid'};
+  lastRemoved=null; fillForm(); render(); $('to').focus();
+};
+$('copy').onclick = async () => {
+  const c = calc(cur), m = n => money(n,cur.cur);
+  const txt = [`${cur.kind} ${cur.num}`, `Issued ${fmtDate(cur.issued)}${cur.kind!=='Receipt'?` · Due ${fmtDate(cur.due)}`:''}`, '',
+    `To: ${(cur.to||'').split('\n')[0]}`, '',
+    ...cur.items.map(i => `• ${i.d} — ${i.q} × ${m(+i.r)} = ${m((+i.q||0)*(+i.r||0))}`), '',
+    `Subtotal: ${m(c.sub)}`, ...(+cur.disc?[`Discount: −${m(c.disc)}`]:[]), ...(+cur.tax?[`Tax: ${m(c.tax)}`]:[]), ...(+cur.pre?[`Paid: −${m(+cur.pre)}`]:[]),
+    `Amount due: ${m(c.due)}`, '', cur.notes||'', '', (cur.from||'').split('\n')[0]].join('\n');
+  try{ await navigator.clipboard.writeText(txt); toast('Copied — paste it into an email'); }
+  catch(e){ toast('Copy was blocked by this browser'); }
+};
+$('print').onclick = () => {
+  try{ window.print(); }catch(e){}
+  setTimeout(() => toast('If no print dialog opened, host this page on your own site to enable PDF'), 300);
+};
+
+/* ---- pro ---- */
+const tiers = [
+  {n:'Free', p:'$0', s:'forever', f:[`${FREE_LIMIT} saved invoices`,'Invoices, quotes, receipts','Copy as email text','Print to PDF','Small Tallyslip footer'], b:'Current plan', free:true},
+  {n:'Pro', p:'$9', s:'per month', f:['Unlimited invoices and clients','Your logo and brand colour','No Tallyslip footer','Overdue tracking and totals','Priority email support'], b:'Go Pro', hot:true},
+  {n:'Lifetime', p:'$79', s:'one payment', f:['Everything in Pro','All future templates','Pay once, use forever'], b:'Buy lifetime'}
+];
+$('tiers').innerHTML = tiers.map(t => `<div class="tier ${t.hot?'hot':''}"><h3>${t.n}</h3><div class="big">${t.p}</div><div>${t.s}</div><ul>${t.f.map(x=>`<li>${x}</li>`).join('')}</ul><button ${t.free?'disabled':'data-buy'}>${pro&&!t.free?'Unlocked':t.b}</button></div>`).join('');
+$('tiers').addEventListener('click', e => { if(e.target.dataset.buy!==undefined) askPro('Unlimited invoices, your own logo and colours, and no footer.'); });
+$('buy').href = PAY_URL;
+function askPro(msg){
+  if(pro) return;
+  $('dB').textContent = msg + ' Buy a licence, then paste the key you receive here.';
+  $('kMsg').textContent = `Demo key for testing: ${DEMO_KEY}`;
+  try{ $('dlg').showModal(); }catch(e){ $('dlg').setAttribute('open',''); }
+}
+$('upTop').onclick = () => askPro('Pro removes the limits.');
+$('close').onclick = () => $('dlg').close();
+$('apply').onclick = () => {
+  if($('key').value.trim().toUpperCase() === DEMO_KEY){ pro = true; store.set('ts.pro', true); $('dlg').close(); setPlan(); render(); drawList(); toast('Pro unlocked'); }
+  else $('kMsg').textContent = 'That key was not recognised.';
+};
+function setPlan(){
+  $('planLbl').textContent = pro ? 'Pro plan' : 'Free plan';
+  $('upTop').hidden = pro; $('brandLock').hidden = pro;
+  document.querySelectorAll('[data-buy]').forEach(b => b.textContent = pro ? 'Unlocked' : b.textContent);
+}
+
+/* ---- toast with optional undo ---- */
+let tt;
+function toast(msg, undo){
+  const t = $('toast'); t.innerHTML = esc(msg) + (undo?' <button style="min-height:32px;margin-left:8px;padding:0 10px;font-size:13px;pointer-events:auto">Undo</button>':'');
+  t.classList.add('on'); t.style.pointerEvents = undo?'auto':'none';
+  if(undo) t.querySelector('button').onclick = () => { undo(); t.classList.remove('on'); };
+  clearTimeout(tt); tt = setTimeout(() => { t.classList.remove('on'); t.style.pointerEvents='none'; }, undo?5000:2400);
+}
+
+setPlan(); fillForm(); render(); drawList();
+}
+</script>
+</body>
+</html>
